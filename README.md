@@ -16,19 +16,18 @@ Esto permite reutilizar el importador en distintos proyectos, cambiando solament
 
 ## 2. Entorno de desarrollo
 
-  Componente                   Configuración
-  ---------------------------- -------------------------------
-  Sistema operativo objetivo   Windows
-  Lenguaje                     Python 3.13 o superior
-  Editor                       Visual Studio Code
-  Interfaz gráfica             Tkinter
-  Motor de base de datos       SQLite
-  Acceso a SQLite              Módulo estándar `sqlite3`
-  Lectura de CSV               Módulo estándar `csv`
-  Dependencias externas        Ninguna prevista inicialmente
+| Componente | Configuración |
+|---|---|
+| Sistema operativo objetivo | Windows |
+| Lenguaje | Python 3.13 o superior |
+| Editor | Visual Studio Code |
+| Interfaz gráfica | Tkinter |
+| Motor de base de datos | SQLite |
+| Acceso a SQLite | Módulo estándar `sqlite3` |
+| Lectura de CSV | Módulo estándar `csv` |
+| Dependencias externas | Ninguna prevista inicialmente |
 
-Tkinter fue probado en el entorno de desarrollo y funciona
-correctamente.
+Tkinter fue probado en el entorno de desarrollo y funciona correctamente.
 
 ## 3. Estructura del proyecto
 
@@ -55,14 +54,14 @@ CES_AUDIT_IMPORTER/
 
 Responsabilidades:
 
-  Archivo         Responsabilidad
-  --------------- ----------------------------------------------------
-  `main.py`       Inicio de la aplicación e interfaz gráfica
-  `config.py`     Parámetros y constantes de configuración
-  `importer.py`   Detección, lectura y procesamiento de archivos CSV
-  `database.py`   Creación y actualización de tablas SQLite
-  `logger.py`     Registro de ejecuciones y errores
-  `logs/`         Archivos de log de la aplicación
+  |Archivo    |     Responsabilidad |
+  |---|---|
+  |`main.py`  |     Inicio de la aplicación e interfaz gráfica |
+  |`config.py` |    Parámetros y constantes de configuración |
+  |`importer.py` |  Detección, lectura y procesamiento de archivos CSV |
+  |`database.py` | Creación y actualización de tablas SQLite |
+  |`logger.py` |    Registro de ejecuciones y errores |
+  |`logs/`    |     Archivos de log de la aplicación |
 
 La base se ubicará en la ruta elegida por el usuario desde la interfaz. No es obligatorio guardarla dentro de la carpeta del proyecto.
 
@@ -81,14 +80,14 @@ resultados que muestre el estado de cada archivo procesado.
 
 ## 5. Especificaciones de los archivos CSV
 
-  Propiedad                     Regla
-  ----------------------------- -----------------------------
-  Extensión                     `.csv`
-  Separador de campos           `^`
-  Codificación                  UTF-8
-  Compatibilidad adicional      UTF-8 con BOM (`UTF-8-SIG`)
-  Encabezados                   Primera fila
-  Tipos de columnas en SQLite   `TEXT`
+  |Propiedad        |             Regla |
+  |---|---|
+  |Extensión        |             `.csv`|
+  |Separador de campos   |        `^`|
+  |Codificación   |               UTF-8|
+  |Compatibilidad adicional  |    UTF-8 con BOM (`UTF-8-SIG`) |
+  |Encabezados     |              Primera fila |
+  |Tipos de columnas en SQLite  | `TEXT` |
 
 Los archivos originales no deben modificarse ni renombrarse para
 realizar la importación.
@@ -239,16 +238,16 @@ reemplazada durante las actualizaciones de las tablas de datos.
 
 Campos previstos:
 
-  Campo              Descripción
-  ------------------ ---------------------------------------------
-  `ID`               Identificador de la operación
-  `FILE_NAME`        Nombre original del archivo CSV
-  `TABLE_NAME`       Nombre de la tabla destino
-  `FILE_TIMESTAMP`   Timestamp extraído del nombre del archivo
-  `IMPORT_DATE`      Fecha y hora de ejecución de la importación
-  `RECORD_COUNT`     Cantidad de registros importados
-  `STATUS`           Resultado: `OK`, `ERROR` o `SKIPPED`
-  `ERROR_MESSAGE`    Detalle del error, si corresponde
+| Campo | Descripción |
+|---|---|
+| `ID` | Identificador de la operación |
+| `FILE_NAME` | Nombre original del archivo CSV |
+| `TABLE_NAME` | Nombre de la tabla destino |
+| `FILE_TIMESTAMP` | Timestamp extraído del nombre del archivo |
+| `IMPORT_DATE` | Fecha y hora de ejecución de la importación |
+| `RECORD_COUNT` | Cantidad de registros importados |
+| `STATUS` | Resultado: `OK`, `ERROR` o `SKIPPED` |
+| `ERROR_MESSAGE` | Detalle del error, si corresponde |
 
 El historial permitirá conocer qué versión de cada archivo alimentó las
 tablas y cuándo se realizó cada importación.
