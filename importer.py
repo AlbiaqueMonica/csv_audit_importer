@@ -2,6 +2,16 @@
 """
 Módulo de detección y selección de archivos CSV.
 """
+from logger import setup_logger
+
+from database import (
+    create_import_log_table,
+    import_csv_to_table,
+    register_import
+)
+
+from config import STATUS_OK, STATUS_ERROR, STATUS_SKIPPED
+
 import csv
 from pathlib import Path
 from datetime import datetime
@@ -189,4 +199,201 @@ def inspect_csv_file(file_path: Path) -> dict:
         raise ValueError(
             f"Error en la estructura CSV: {error}"
         ) from error
+
+# --------------------------------------------------
+# PROCESAMIENTO MASIVO DE ARCHIVOS CSV
+# --------------------------------------------------
+
+def process_csv_directory(source_directory, connection):
+    """
+    Procesa todos los CSV válidos de una carpeta.
+
+    - Selecciona la versión más reciente de cada tabla.
+    - Evita importar versiones iguales o anteriores
+      a la última importación exitosa.
+    - Continúa aunque algún archivo falle.
+    - Retorna un resumen de resultados.
+    """
+
+    logger = setup_logger()
+
+    logger.info("========================================")
+    logger.info("Inicio del procesamiento masivo.")
+    logger.info(f"Carpeta origen: {source_directory}")
+
+    # Asegurar que exista la tabla de historial.
+    create_import_log_table(connection)
+
+    # Detectar archivos y seleccionar la versión más reciente.
+    selected_files, rejected_files = discover_csv_files(
+        source_directory
+    )
+
+    logger.info(f"Archivos seleccionados: {len(selected_files)}")
+    logger.warning(f"Archivos rechazados: {len(rejected_files)}")
+
+    for rejected in rejected_files:
+        logger.warning(
+            f"Archivo rechazado: {rejected['file_name']} - "
+            f"{rejected['reason']}"
+        )
+
+    results = []
+
+    # Procesar cada archivo seleccionado.
+    for file_info in selected_files:
+
+        table_name = file_info["table_name"]
+        file_name = file_info["file_name"]
+        file_path = file_info["file_path"]
+        timestamp = file_info["timestamp"]
+
+        # Consultar la última importación exitosa
+        # de esta tabla.
+        query = """
+            SELECT MAX(FILE_TIMESTAMP)
+            FROM IMPORT_LOG
+            WHERE TABLE_NAME = ?
+              AND STATUS = ?
+        """
+
+        row = connection.execute(
+            query,
+            (table_name, STATUS_OK)
+        ).fetchone()
+
+        last_timestamp = row[0] if row else None
+
+        # Si ya existe una versión igual o más reciente,
+        # no importar el archivo.
+        if last_timestamp and timestamp <= last_timestamp:
+
+            message = (
+                f"Versión omitida. Último timestamp exitoso: "
+                f"{last_timestamp}"
+            )
+
+            register_import(
+                connection,
+                file_name,
+                table_name,
+                timestamp,
+                0,
+                STATUS_SKIPPED,
+                message
+            )
+
+            connection.commit()
+
+            results.append({
+                "file_name": file_name,
+                "table_name": table_name,
+                "timestamp": timestamp,
+                "status": STATUS_SKIPPED,
+                "record_count": 0,
+                "message": message
+            })
+
+            logger.warning(
+                f"Archivo omitido: {file_name}. {message}"
+            )
+
+            continue
+
+               
+        # Importar archivo.
+        try:
+            result = import_csv_to_table(
+                connection,
+                file_path,
+                table_name,
+                timestamp
+            )
+
+            results.append({
+                "file_name": file_name,
+                "table_name": table_name,
+                "timestamp": timestamp,
+                "status": result["status"],
+                "record_count": result["record_count"],
+                "message": result["message"]
+            })
+
+            # Registrar resultado en el log.
+            if result["status"] == STATUS_OK:
+                logger.info(
+                    f"Importación OK: {file_name} | "
+                    f"Tabla: {table_name} | "
+                    f"Registros: {result['record_count']}"
+                )
+            else:
+                logger.error(
+                    f"Importación ERROR: {file_name} | "
+                    f"Motivo: {result['message']}"
+                )
+
+        except Exception as error:
+
+
+            # Protección adicional para que un error
+            # inesperado no detenga los demás archivos.
+            connection.rollback()
+
+            error_message = str(error)
+
+            logger.exception(
+                f"Error inesperado procesando {file_name}: {error_message}"
+            )
+
+            register_import(
+                connection,
+                file_name,
+                table_name,
+                timestamp,
+                0,
+                STATUS_ERROR,
+                error_message
+            )
+
+            connection.commit()
+
+            results.append({
+                "file_name": file_name,
+                "table_name": table_name,
+                "timestamp": timestamp,
+                "status": STATUS_ERROR,
+                "record_count": 0,
+                "message": error_message
+            })
+
+    # Preparar resumen.
+    summary = {
+        "selected_count": len(selected_files),
+        "rejected_count": len(rejected_files),
+        "ok_count": sum(
+            item["status"] == STATUS_OK for item in results
+        ),
+        "error_count": sum(
+            item["status"] == STATUS_ERROR for item in results
+        ),
+        "skipped_count": sum(
+            item["status"] == STATUS_SKIPPED for item in results
+        ),
+        "results": results,
+        "rejected_files": rejected_files
+    }
+
+    logger.info(
+        f"Fin del procesamiento. "
+        f"OK: {summary['ok_count']} | "
+        f"ERROR: {summary['error_count']} | "
+        f"SKIPPED: {summary['skipped_count']} | "
+        f"RECHAZADOS: {summary['rejected_count']}"
+    )
+
+    logger.info("========================================")
+
+    return summary
+
+
 
