@@ -1,18 +1,12 @@
-# CSV_AUDIT_IMPORTER -- Importador masivo CSV a SQLite
+# CES_AUDIT_IMPORTER — Importador masivo CSV a SQLite
 
 ## 1. Descripción
 
-CES_AUDIT_IMPORTER es una herramienta de escritorio desarrollada en Python para
-importar de manera masiva archivos CSV a una base de datos SQLite.
+**CES_AUDIT_IMPORTER** es una herramienta de escritorio desarrollada en Python para importar de manera masiva archivos CSV a una base de datos SQLite.
 
-El objetivo es procesar entre 10 y 50 archivos CSV (o más), creando una
-tabla independiente por cada archivo lógico. La herramienta permitirá
-seleccionar gráficamente la carpeta de origen y la ubicación de la base
-de datos, sin necesidad de modificar rutas dentro del código.
+El objetivo es procesar múltiples archivos CSV (10 a 50 o más), creando una tabla independiente por cada archivo lógico. La herramienta permite seleccionar gráficamente la carpeta de origen y la ubicación de la base de datos, sin modificar rutas dentro del código.
 
-El nombre de la base de datos será configurable desde la interfaz gráfica. Por defecto se propondrá **`CES_AUDIT.db`**, pero podrá utilizarse otro nombre para otros proyectos. 
-
-Esto permite reutilizar el importador en distintos proyectos, cambiando solamente los parámetros desde la pantalla.
+El nombre de la base de datos es configurable desde la interfaz gráfica. Por defecto se propone `CES_AUDIT`; el programa agrega automáticamente la extensión `.db`. Se pueden utilizar otros nombres para reutilizar el importador en distintos proyectos.
 
 ## 2. Entorno de desarrollo
 
@@ -25,21 +19,19 @@ Esto permite reutilizar el importador en distintos proyectos, cambiando solament
 | Motor de base de datos | SQLite |
 | Acceso a SQLite | Módulo estándar `sqlite3` |
 | Lectura de CSV | Módulo estándar `csv` |
-| Dependencias externas | Ninguna prevista inicialmente |
-
-Tkinter fue probado en el entorno de desarrollo y funciona correctamente.
+| Dependencias externas | No requiere dependencias externas |
 
 ## 3. Estructura del proyecto
 
-Ruta actual del proyecto:
+Ruta del proyecto:
 
-``` text
+```text
 C:\QA\CES_AUDIT_IMPORTER
 ```
 
-Estructura prevista:
+Estructura:
 
-``` text
+```text
 CES_AUDIT_IMPORTER/
 │
 ├── main.py
@@ -47,196 +39,189 @@ CES_AUDIT_IMPORTER/
 ├── importer.py
 ├── database.py
 ├── logger.py
+├── validate_import.py
 ├── README.md
 │
-└── logs/
+├── logs/
+└── reports/
 ```
 
-Responsabilidades:
+Responsabilidades principales:
 
-  |Archivo    |     Responsabilidad |
-  |---|---|
-  |`main.py`  |     Inicio de la aplicación e interfaz gráfica |
-  |`config.py` |    Parámetros y constantes de configuración |
-  |`importer.py` |  Detección, lectura y procesamiento de archivos CSV |
-  |`database.py` | Creación y actualización de tablas SQLite |
-  |`logger.py` |    Registro de ejecuciones y errores |
-  |`logs/`    |     Archivos de log de la aplicación |
+| Archivo / carpeta | Responsabilidad |
+|---|---|
+| `main.py` | Inicio de la aplicación e interfaz gráfica |
+| `config.py` | Parámetros y constantes de configuración |
+| `importer.py` | Detección y procesamiento de archivos CSV |
+| `database.py` | Conexión SQLite, creación y actualización de tablas e historial |
+| `logger.py` | Configuración del registro de ejecuciones |
+| `validate_import.py` | Comparación de los CSV originales con los datos almacenados en SQLite |
+| `logs/` | Archivos de log de la aplicación |
+| `reports/` | Reportes de validación |
 
-La base se ubicará en la ruta elegida por el usuario desde la interfaz. No es obligatorio guardarla dentro de la carpeta del proyecto.
+La base de datos se guarda en la ubicación elegida por el usuario desde la interfaz. No es obligatorio guardarla dentro de la carpeta del proyecto.
 
-## 4. Selección de carpetas desde la interfaz
+## 4. Interfaz gráfica
 
-La interfaz gráfica permitirá seleccionar:
+La interfaz permite seleccionar:
 
-1.  **Carpeta de origen:** ubicación de los archivos CSV.
-2.  **Base de datos de destino:** ubicación donde se creará o abrirá la BD.
+1. **Carpeta de origen:** ubicación de los archivos CSV que se desean procesar.
+2. **Carpeta de destino:** ubicación donde se creará o abrirá la base SQLite.
+3. **Nombre de la base de datos:** campo editable, con `CES_AUDIT` como valor predeterminado. La extensión `.db` se agrega automáticamente.
 
-El nombre de la base de datos será por defecto `CES_AUDIT.db`pero el usuario
-podrá cambiarlo desde la interfaz.Podrá escribir otro nombre, por ejemplo CUSTOMER_DATA o TEST_DB. El programa agregará automáticamente .db.
+La pantalla incluye un botón para iniciar la importación, una barra de progreso y una grilla de resultados con el archivo, la tabla, la cantidad de registros y el estado del procesamiento.
 
-La pantalla incluirá un botón para iniciar la importación y un área de
-resultados que muestre el estado de cada archivo procesado.
+El procesamiento se ejecuta en un hilo de trabajo para evitar que la interfaz quede bloqueada durante la importación.
 
 ## 5. Especificaciones de los archivos CSV
 
-  |Propiedad        |             Regla |
-  |---|---|
-  |Extensión        |             `.csv`|
-  |Separador de campos   |        `^`|
-  |Codificación   |               UTF-8|
-  |Compatibilidad adicional  |    UTF-8 con BOM (`UTF-8-SIG`) |
-  |Encabezados     |              Primera fila |
-  |Tipos de columnas en SQLite  | `TEXT` |
+| Propiedad | Regla |
+|---|---|
+| Extensión | `.csv` |
+| Separador de campos | `^` |
+| Codificación | UTF-8 |
+| Compatibilidad adicional | UTF-8 con BOM (`utf-8-sig`) |
+| Encabezados | Primera fila |
+| Tipos de columnas en SQLite | `TEXT` |
 
-Los archivos originales no deben modificarse ni renombrarse para
-realizar la importación.
+Los archivos originales se consideran archivos de entrada: el importador no debe modificarlos, eliminarlos ni renombrarlos.
 
 ### 5.1. Ejemplo de archivo
 
 Nombre:
 
-``` text
+```text
 CES_CLIENTES_20261119093020.csv
 ```
 
-Ejemplo de contenido:
+Contenido ilustrativo:
 
-``` text
+```text
 CLI_ID^CUENTA_ID^CLI_NAME^UPDATE_DATE
 000123^000456^Juan Pérez^2026-11-19
 000124^000457^Ana Gómez^2026-11-19
 ```
 
-La lectura debe respetar el delimitador `^`, la codificación indicada y
-los encabezados de la primera fila.
+La lectura respeta el delimitador `^`, la codificación indicada y los encabezados de la primera fila.
 
 ## 6. Identificación de archivos y nombres de tablas
 
-Todos los archivos siguen la convención de nombre:
+Los archivos deben seguir esta convención:
 
-``` text
+```text
 <NOMBRE_LOGICO>_<TIMESTAMP>.csv
 ```
 
-El timestamp aparece al final del nombre y tiene siempre exactamente 14
-dígitos:
+El timestamp aparece al final del nombre y tiene exactamente 14 dígitos, con formato:
 
-``` text
+```text
 YYYYMMDDHHMMSS
 ```
 
 Ejemplo:
 
-``` text
+```text
 CES_CLIENTES_20261119093020.csv
 ```
 
-  Elemento        Valor
-  --------------- ------------------
-  Nombre lógico   `CES_CLIENTES`
-  Timestamp       `20261119093020`
-  Tabla SQLite    `CES_CLIENTES`
+| Elemento | Valor |
+|---|---|
+| Nombre lógico | `CES_CLIENTES` |
+| Timestamp | `20261119093020` |
+| Tabla SQLite | `CES_CLIENTES` |
 
-**El timestamp no formará parte del nombre de la tabla.**
-
-De esta manera, las consultas SQL podrán reutilizarse entre ejecuciones
-aunque cambie el timestamp de los archivos.
+**El timestamp no forma parte del nombre de la tabla.** Esto permite reutilizar las consultas SQL entre ejecuciones aunque cambie el timestamp de los archivos.
 
 ### 6.1. Varias versiones del mismo archivo
 
-Si la carpeta contiene más de una versión de un mismo nombre lógico, el
-importador seleccionará la que tenga el timestamp más reciente.
+Si la carpeta contiene más de una versión de un mismo nombre lógico, el importador selecciona la que tenga el timestamp más reciente.
 
 Ejemplo:
 
-``` text
+```text
 CES_CLIENTES_20261119093020.csv
 CES_CLIENTES_20261120103015.csv
 ```
 
-Ambos archivos corresponden a la tabla `CES_CLIENTES`. Se importará la
-versión `20261120103015`.
+Ambos archivos corresponden a la tabla `CES_CLIENTES`. Se procesa la versión `20261120103015`; las versiones anteriores no generan tablas adicionales.
 
-Las versiones anteriores no generarán tablas adicionales.
+Los archivos cuyo nombre o timestamp no cumplen el formato esperado se rechazan y se informan en el resultado del procesamiento.
 
 ## 7. Reglas de actualización de la base de datos
 
-El proceso será de actualización completa (*Full Refresh*) por tabla.
+El proceso realiza una actualización completa (*Full Refresh*) por tabla.
 
-  -----------------------------------------------------------------------
-  Situación                           Comportamiento esperado
-  ----------------------------------- -----------------------------------
-  El CSV existe y la tabla no existe  Crear la tabla e importar los datos
+| Situación | Comportamiento |
+|---|---|
+| El CSV existe y la tabla no existe | Crear la tabla e importar los datos |
+| El CSV existe y la tabla ya existe, con una versión más reciente | Reemplazar su contenido con los datos de la nueva versión |
+| La nueva versión contiene más o menos registros | Reemplazar los registros anteriores por los de la nueva versión |
+| El CSV no está presente en la carpeta | Conservar la tabla existente |
+| El archivo tiene un error de lectura o importación | Conservar la versión anterior de la tabla y registrar el error |
+| Hay varias versiones del mismo archivo | Seleccionar la versión con timestamp más reciente |
+| La versión ya fue importada o es anterior a la última versión exitosa | No reemplazar la tabla; registrar `SKIPPED` |
 
-  El CSV existe y la tabla ya existe  Reemplazar su contenido con la
-                                      nueva versión
+La importación de cada tabla es transaccional. Si falla la carga, no deben quedar datos parcialmente importados ni perderse los datos de la versión anterior.
 
-  La nueva versión contiene más       La tabla queda con los registros de
-  registros                           la nueva versión
+Un error en un archivo no debe interrumpir el procesamiento de los demás archivos.
 
-  La nueva versión contiene menos     Se reemplazan los anteriores por
-  registros                           los nuevos
+### 7.1. Protección frente a versiones iguales o antiguas
 
-  El CSV no está presente en la       Conservar la tabla existente
-  carpeta                             
+El historial de importación permite identificar la última versión importada correctamente para cada tabla.
 
-  El archivo tiene un error de        Conservar la versión anterior de la
-  lectura o importación               tabla y registrar el error
+El proceso no permite que un archivo con timestamp igual o anterior al de la última importación exitosa reemplace la tabla. Estos casos se registran con estado `SKIPPED`.
 
-  Hay varias versiones del mismo      Seleccionar el timestamp más
-  archivo                             reciente
-  -----------------------------------------------------------------------
+Una importación registrada como `ERROR` no impide volver a intentar el mismo timestamp una vez corregido el archivo, porque el control de versiones toma como referencia la última importación exitosa.
 
-La importación de cada tabla deberá realizarse de forma transaccional.
-Si falla la carga de una tabla, no deberá quedar una versión
-parcialmente importada.
+### 7.2. Archivos CSV con encabezados y sin registros
 
-Un error en un archivo no deberá interrumpir el procesamiento de los
-demás archivos.
+Una extracción puede generar archivos CSV que contengan únicamente los encabezados, sin registros de datos.
 
-### 7.1. Protección frente a versiones antiguas
+Este escenario se considera válido y no un error de importación.
 
-El historial de importación permitirá identificar la última versión
-importada correctamente para cada tabla.
+**Comportamiento actual:**
 
-El proceso no deberá permitir que una versión más antigua reemplace una
-versión más reciente que ya se haya importado.
+- El archivo se procesa normalmente.
+- Se actualiza la estructura de la tabla, si corresponde.
+- Se reemplaza el contenido anterior.
+- La tabla queda con cero registros.
+- El historial registra la importación con estado `OK` y cantidad de registros `0`.
+
+**Mejora futura pendiente:**
+
+Incorporar un estado `WARNING` para identificar las importaciones que finalizan correctamente, pero no contienen registros. El objetivo es diferenciar una extracción sin resultados de una importación con datos.
+
+### 7.3. Archivos completamente vacíos (0 bytes) o sin encabezados
+
+Un archivo completamente vacío, sin encabezados, no es una extracción válida para importar.
+
+**Comportamiento actual:**
+
+- El archivo se rechaza y se registra con estado `ERROR`.
+- Se informa el motivo en `ERROR_MESSAGE`.
+- La tabla existente no se reemplaza.
+- Se conservan los datos de la última importación exitosa.
 
 ## 8. Tipos de datos: TEXT
 
-Todas las columnas se crearán inicialmente con tipo `TEXT`,
-independientemente del contenido.
+Todas las columnas se crean con tipo `TEXT`, independientemente del contenido.
 
-Esta decisión busca preservar los valores originales y evitar
-conversiones involuntarias.
+Esta decisión preserva los valores originales y evita conversiones involuntarias. Es especialmente importante para:
 
-Es especialmente importante para:
+- CUIT y números de documento.
+- Identificadores de clientes, cuentas y productos.
+- Códigos con ceros a la izquierda.
+- Códigos alfanuméricos.
+- Fechas y timestamps.
+- Importes y descuentos que puedan requerir tratamiento posterior.
 
--   CUIT y números de documento.
--   Identificadores de clientes, cuentas y productos.
--   Códigos con ceros a la izquierda.
--   Códigos alfanuméricos.
--   Fechas y timestamps.
--   Importes y descuentos que puedan requerir tratamiento posterior.
+SQLite permite realizar consultas, filtros, `JOIN`, `GROUP BY`, `DISTINCT` y otras operaciones sobre columnas `TEXT`.
 
-SQLite permite realizar consultas, filtros, `JOIN`, `GROUP BY`,
-`DISTINCT` y otras operaciones sobre columnas `TEXT`.
-
-Cuando se necesiten cálculos numéricos, se podrán convertir los valores
-explícitamente mediante `CAST`. Para comparar fechas como texto de forma
-cronológica, se deberán utilizar formatos consistentes y ordenables, por
-ejemplo `YYYY-MM-DD`.
+Cuando se necesiten cálculos numéricos, los valores podrán convertirse explícitamente mediante `CAST`.
 
 ## 9. Tabla de control IMPORT_LOG
 
-Se creará una tabla llamada `IMPORT_LOG` dentro de la misma base
-`CES_AUDIT.db`.
-
-Esta tabla conservará el historial de las ejecuciones y no será
-reemplazada durante las actualizaciones de las tablas de datos.
-
-Campos previstos:
+Se crea una tabla llamada `IMPORT_LOG` dentro de la misma base SQLite. Esta tabla conserva el historial de las ejecuciones y no se reemplaza durante las actualizaciones de las tablas de datos.
 
 | Campo | Descripción |
 |---|---|
@@ -245,120 +230,116 @@ Campos previstos:
 | `TABLE_NAME` | Nombre de la tabla destino |
 | `FILE_TIMESTAMP` | Timestamp extraído del nombre del archivo |
 | `IMPORT_DATE` | Fecha y hora de ejecución de la importación |
-| `RECORD_COUNT` | Cantidad de registros importados |
+| `RECORD_COUNT` | Cantidad de registros importados; en errores o archivos omitidos puede ser `0` |
 | `STATUS` | Resultado: `OK`, `ERROR` o `SKIPPED` |
 | `ERROR_MESSAGE` | Detalle del error, si corresponde |
 
-El historial permitirá conocer qué versión de cada archivo alimentó las
-tablas y cuándo se realizó cada importación.
+El historial permite conocer qué versión de cada archivo alimentó las tablas, cuándo se realizó la importación y qué archivos fueron rechazados o salteados.
 
-Ejemplo de consulta:
+Consulta de ejemplo:
 
-``` sql
+```sql
 SELECT *
 FROM IMPORT_LOG
 ORDER BY IMPORT_DATE DESC;
 ```
 
-## 10. Validaciones y controles previstos
+## 10. Logs de ejecución
 
-El importador deberá contemplar, como mínimo, los siguientes controles:
+El proyecto registra información de las ejecuciones en la carpeta `logs/`, en el archivo `importer.log`.
 
--   Verificar que la carpeta de origen exista y sea accesible.
--   Verificar que la base de datos pueda crearse o abrirse en la
-    ubicación seleccionada.
--   Detectar archivos con extensión `.csv`.
--   Validar el formato del nombre y el timestamp de 14 dígitos.
--   Detectar nombres lógicos duplicados y seleccionar la versión más
-    reciente.
--   Leer los archivos con UTF-8 y contemplar UTF-8 con BOM.
--   Validar la presencia de encabezados.
--   Detectar encabezados vacíos o duplicados.
--   Controlar inconsistencias en la cantidad de columnas de los
-    registros.
--   Informar la cantidad de registros importados.
--   Registrar errores sin interrumpir los demás archivos.
--   Conservar la tabla anterior cuando una nueva importación falle.
--   Evitar que una versión más antigua reemplace una versión más
-    reciente.
+El log permite consultar eventos como:
 
-Si cambia la estructura de columnas de un archivo, la estructura de su
-tabla SQLite deberá actualizarse para reflejar los nuevos encabezados,
-sin afectar las demás tablas.
+- Inicio del proceso y carpeta de origen.
+- Archivos seleccionados y rechazados.
+- Archivos omitidos (`SKIPPED`).
+- Importaciones exitosas (`OK`).
+- Errores de lectura o importación (`ERROR`).
+- Resumen final del procesamiento.
 
-## 11. Consultas posteriores
+## 11. Validación de la importación
 
-Los nombres estables de las tablas permitirán reutilizar consultas SQL
-entre distintas ejecuciones.
+El módulo `validate_import.py` permite comparar los archivos CSV originales con los datos almacenados en SQLite.
+
+La validación contempla:
+
+- Encabezados y orden de las columnas.
+- Cantidad de registros.
+- Valores de los registros, fila por fila.
+- Equivalencia entre campos vacíos del CSV y valores `NULL` de SQLite.
+
+El módulo utiliza el historial `IMPORT_LOG` para identificar el archivo correspondiente a la última importación exitosa de cada tabla.
+
+El reporte se genera en la carpeta `reports/`, con el nombre `validation_report.txt`.
+
+La validación es independiente del proceso de importación y no modifica la base de datos.
+
+## 12. Consultas posteriores
+
+Los nombres estables de las tablas permiten reutilizar consultas SQL entre distintas ejecuciones.
 
 Ejemplo ilustrativo:
 
-``` sql
+```sql
 SELECT
     A.ACCOUNT_ID,
     C.CUSTOMER_ID,
     C.CUSTOMER_NAME
-FROM CES_DBT A
-INNER JOIN CES_CRD C
+FROM CES_DT A
+INNER JOIN CES_CD C
     ON A.CUSTOMER_ID = C.CUSTOMER_ID;
 ```
 
-El ejemplo supone que las columnas indicadas existen en los archivos
-correspondientes.
+El ejemplo supone que las columnas indicadas existen en los archivos correspondientes.
 
-La actualización de los datos no deberá cambiar los nombres lógicos de
-las tablas.
+## 13. Pruebas realizadas
 
-## 12. Plan de desarrollo
+Durante las pruebas funcionales se verificaron los siguientes escenarios:
 
-El desarrollo se realizará por etapas, probando cada módulo antes de
-continuar.
+- Importación de múltiples archivos CSV.
+- Importación inicial y creación de tablas.
+- Reejecución del mismo archivo: registro `SKIPPED` sin duplicar datos.
+- Archivo con timestamp anterior: registro `SKIPPED` y conservación de la tabla.
+- Selección de la versión más reciente cuando existen varios archivos del mismo nombre lógico.
+- Actualización de la tabla mediante *Full Refresh*.
+- Cambio en la estructura de columnas.
+- Archivo con cantidad incorrecta de campos: registro `ERROR` y conservación de los datos anteriores.
+- Reintento exitoso de un archivo previamente registrado como `ERROR`, luego de corregirlo.
+- Rechazo de nombres de archivo o timestamps inválidos.
+- Carpeta sin archivos CSV.
+- CSV con encabezados y sin registros: importación `OK` y tabla con cero registros.
+- CSV completamente vacío (0 bytes): registro `ERROR` y conservación de los datos anteriores.
+- Registro de ejecuciones en `IMPORT_LOG` y en el archivo de log.
+- Comparación de los CSV originales con SQLite mediante `validate_import.py`.
 
-1.  **Configuración e interfaz gráfica:** selección de origen y destino.
-2.  **Procesamiento de archivos:** detección de CSV, nombres lógicos,
-    timestamps, codificación y encabezados.
-3.  **Importación SQLite:** creación y actualización transaccional de
-    tablas.
-4.  **Control y trazabilidad:** tabla `IMPORT_LOG`, estadísticas y
-    manejo de errores.
-5.  **Pruebas y distribución:** pruebas funcionales, casos de error y
-    preparación para ejecutar en Windows.
+### 13.1. Resultado de la validación de una extracción real
 
-## 13. Casos de prueba iniciales
+En una prueba de validación de una extracción real se compararon 33 tablas y 8.273 registros.
 
-Se deberán preparar archivos de prueba para verificar:
+| Resultado | Cantidad |
+|---|---:|
+| Tablas evaluadas | 33 |
+| Tablas correctas | 33 |
+| Tablas con diferencias | 0 |
 
--   Importación de un CSV válido.
--   Importación de varios CSV con estructuras diferentes.
--   Separador `^` y encabezados en primera fila.
--   Lectura de UTF-8 y UTF-8 con BOM.
--   Conservación de ceros a la izquierda.
--   Dos o más versiones del mismo archivo.
--   Reemplazo de una tabla con una versión más reciente.
--   Rechazo o salteo de una versión más antigua.
--   Archivo con encabezados vacíos o duplicados.
--   Registro con cantidad incorrecta de columnas.
--   Archivo vacío o sin encabezados.
--   Error de lectura o escritura.
--   CSV ausente en una ejecución posterior.
--   Cambio en la estructura de columnas.
--   Verificación del historial en `IMPORT_LOG`.
--   Confirmación de que un error no deja una tabla parcialmente
-    actualizada.
+La comparación confirmó coincidencia de encabezados, cantidades y contenido fila por fila.
 
-## 14. Criterio general de diseño
+## 14. Mejoras futuras
 
-La prioridad del proyecto es mantener una base de datos consistente, con
-nombres de tablas estables, trazabilidad de las versiones importadas y
-protección de los datos ante errores.
+- Incorporar el estado `WARNING` para archivos con encabezados pero sin registros.
+- Mejorar el mensaje de la interfaz cuando la carpeta seleccionada no contiene archivos CSV.
 
-Los archivos CSV originales se consideran archivos de entrada: el
-importador no deberá modificarlos, eliminarlos ni renombrarlos.
+Estas mejoras no forman parte del comportamiento implementado actualmente.
 
-------------------------------------------------------------------------
+## 15. Criterio general de diseño
 
-**Proyecto:** CES_AUDIT -- Importador masivo CSV a SQLite\
-**Ruta de desarrollo actual:** `C:\QA\CES_AUDIT_IMPORTER`\
-**Base de datos:** `CES_AUDIT.db`\
-**Estado:** especificación funcional inicial documentada; desarrollo
-modular pendiente.
+La prioridad del proyecto es mantener una base de datos consistente, con nombres de tablas estables, trazabilidad de las versiones importadas y protección de los datos ante errores.
+
+Los archivos CSV originales se consideran archivos de entrada: el importador no debe modificarlos, eliminarlos ni renombrarlos.
+
+---
+
+**Proyecto:** CES_AUDIT_IMPORTER — Importador masivo CSV a SQLite  
+**Ruta de desarrollo:** `C:\QA\CES_AUDIT_IMPORTER`  
+**Base de datos predeterminada:** `CES_AUDIT.db` (nombre configurable)  
+**Estado:** aplicación implementada y pruebas funcionales principales completadas.
